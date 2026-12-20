@@ -2,6 +2,7 @@ from unittest.mock import Mock, PropertyMock
 
 from django.contrib import admin
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import CustomUser
@@ -283,6 +284,7 @@ class ProjectAdminTest(TestCase):
         self.assertEqual(
             ProjectAdmin.readonly_fields,
             (
+                "application_list",
                 "created",
                 "updated",
             ),
@@ -291,7 +293,7 @@ class ProjectAdminTest(TestCase):
     def test_filter_horizontal(self):
         self.assertEqual(
             ProjectAdmin.filter_horizontal,
-            ("owner", "applications"),
+            ("owner",),
         )
 
     def test_fieldsets(self):
@@ -304,7 +306,7 @@ class ProjectAdminTest(TestCase):
                         "fields": (
                             "name",
                             "owner",
-                            "applications",
+                            "application_list",
                             "description",
                         ),
                     },
@@ -320,6 +322,18 @@ class ProjectAdminTest(TestCase):
                 ),
             ),
         )
+
+    def test_add_and_change_pages_render(self):
+        """
+        Regression test: the Project add/change admin pages must render.
+        ("applications" is a reverse relation and can't be an admin form field.)
+        """
+        admin_user = CustomUser.objects.create_superuser(
+            username="projadmin", email="projadmin@example.com", password="pw"
+        )
+        self.client.force_login(admin_user)
+        response = self.client.get(reverse("admin:app_tracker_project_add"))
+        self.assertEqual(response.status_code, 200)
 
     def test_application_list_method(self):
         """

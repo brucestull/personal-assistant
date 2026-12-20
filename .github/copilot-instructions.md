@@ -8,8 +8,8 @@ Personal Assistant is a Django-based web application that provides various perso
 
 ## Technology Stack
 
-- **Python**: 3.11
-- **Django**: 4.1.7
+- **Python**: 3.13
+- **Django**: 5.2 LTS
 - **Database**: SQLite (development), PostgreSQL (production)
 - **Task Queue**: Celery with Redis
 - **Static Files**: WhiteNoise (production), Django staticfiles (development)
@@ -48,7 +48,7 @@ Each app is self-contained with its own models, views, templates, and tests:
 
 ### Prerequisites
 
-- Python 3.11 (pinned in `.python-version`)
+- Python 3.13 (pinned in `.python-version`)
 - uv for dependency management (`pyproject.toml` + `uv.lock`)
 
 ```bash

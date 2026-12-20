@@ -233,7 +233,7 @@ class ItemViewTests(TestCase):
         self.assertEqual(self.item.name, "X2")
 
         r3 = self.client.post(url, {"name": ""})
-        self.assertFormError(r3, "form", "name", "This field is required.")
+        self.assertFormError(r3.context["form"], "name", "This field is required.")
 
     def test_delete_get_and_post(self):
         url = reverse("packing_list:item_delete", kwargs={"pk": self.item.pk})

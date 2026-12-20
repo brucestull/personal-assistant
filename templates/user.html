@@ -2,7 +2,10 @@
     {% if user.is_authenticated %}
         <span>Greetings, {{ user.username | capfirst }}!</span>
         <br>
-        <a href="{% url 'logout' %}">Log Out</a>
+        <form method="post" action="{% url 'logout' %}" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" style="background: none; border: none; padding: 0; color: #0d6efd; text-decoration: underline; cursor: pointer;">Log Out</button>
+        </form>
         |
         <a href="{% url 'detail' user.id %}">User Information</a>
         |

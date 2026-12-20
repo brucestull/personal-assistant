@@ -197,7 +197,16 @@ AWS_S3_OBJECT_PARAMETERS = {
 
 # s3 media settings
 AWS_MEDIA_URL = "https://%s/" % AWS_S3_CUSTOM_DOMAIN
-DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+# Django 5.1 removed DEFAULT_FILE_STORAGE; STORAGES replaces it.
+# "default" = uploaded media (S3), "staticfiles" = Django's normal default.
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 ########################################################################
 
 ########################################################################
