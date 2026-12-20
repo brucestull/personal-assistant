@@ -1,11 +1,13 @@
 # app_tracker/urls.py
 
-from django.urls import path
+from django.urls import include, path
 
 from app_tracker import views
 
 app_name = "app_tracker"
 urlpatterns = [
+    # REST API (DefaultRouter) - browsable root at /app-tracker/api/
+    path("api/", include("app_tracker.api.urls")),
     path(
         "dashboard/",
         views.dashboard,
