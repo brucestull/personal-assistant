@@ -48,8 +48,20 @@ Each app is self-contained with its own models, views, templates, and tests:
 
 ### Prerequisites
 
-- Python 3.11
-- pipenv for dependency management
+- Python 3.11 (pinned in `.python-version`)
+- uv for dependency management (`pyproject.toml` + `uv.lock`)
+
+```bash
+# Create .venv and install everything from uv.lock
+uv sync
+
+# Run any command inside the project environment
+uv run python manage.py runserver
+
+# Add / upgrade a dependency (updates pyproject.toml and uv.lock)
+uv add some-package
+uv add --dev some-dev-tool
+```
 
 ### Common Commands
 
