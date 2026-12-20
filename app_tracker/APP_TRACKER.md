@@ -29,6 +29,39 @@
         * "MongoDB"
         * "pymongo"
 
+## REST API
+
+A Django REST Framework `DefaultRouter` API is mounted at `/app-tracker/api/`
+(browsable when logged in). The endpoints, serializers and field names are the
+same as the standalone `dj-app-tracker` package, so the same API clients work
+against this site and toolkit.
+
+| Endpoint | Model |
+|---|---|
+| `applications/` | Application |
+| `projects/` | Project |
+| `hosts/` (optional `?status=active\|paused\|retired`) | Host |
+| `ssh-connections/` | SSHConnection |
+| `operating-systems/` | OperatingSystem |
+| `rams/` | Ram |
+| `language-framework-systems/` | LanguageFrameworkSystem |
+| `organizational-concepts/` | OrganizationalConcept |
+| `labels/` | Label |
+| `notes/` | Note |
+| `urls/` | URL |
+| `django-models/` | DjangoModel |
+
+Each endpoint supports list/create (`GET`/`POST` on the collection) and
+retrieve/update/partial update/delete (`GET`/`PUT`/`PATCH`/`DELETE` on `<id>/`).
+Relations are sent and returned as ids.
+
+Auth uses the global `REST_FRAMEWORK` settings (Session + Basic). Every endpoint
+requires an authenticated user with `registration_accepted = True`.
+
+```
+curl -u USER:PASS https://<site>/app-tracker/api/hosts/
+```
+
 ## Evolution of Models
 
 ```python
