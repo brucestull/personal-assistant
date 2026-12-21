@@ -3,7 +3,7 @@ version: 2.1
 jobs:
   build_and_test:
     docker:
-      - image: cimg/python:3.11.5
+      - image: cimg/python:3.13
 
     environment:
       # uv creates .venv in the repo; keep its download cache in a known place.
@@ -67,7 +67,7 @@ jobs:
 
   deploy:
     docker:
-      - image: cimg/python:3.11.5
+      - image: cimg/python:3.13
     steps:
       # Step 5: obtain repo from GitHub
       - checkout

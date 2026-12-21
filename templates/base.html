@@ -36,7 +36,11 @@
 
               {% if user.is_authenticated %}
                 <li class="nav-item">
-                  <a class="nav-link" href="{% url 'logout' %}">Logout</a>
+                  {# Django 5 only accepts logout as a POST, so use a small form. #}
+                  <form method="post" action="{% url 'logout' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-link btn btn-link">Logout</button>
+                  </form>
                 </li>
               {% endif %}
 

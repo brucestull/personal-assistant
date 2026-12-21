@@ -193,10 +193,13 @@ class ProjectAdmin(admin.ModelAdmin):
         "applications__name",
     )
     readonly_fields = (
+        "application_list",
         "created",
         "updated",
     )
-    filter_horizontal = ("owner", "applications")
+    # "applications" is the reverse side of Application.project, so the
+    # admin can't edit it here; it is shown read-only via application_list.
+    filter_horizontal = ("owner",)
     fieldsets = (
         (
             None,
@@ -204,7 +207,7 @@ class ProjectAdmin(admin.ModelAdmin):
                 "fields": (
                     "name",
                     "owner",
-                    "applications",
+                    "application_list",
                     "description",
                 )
             },
