@@ -1,7 +1,50 @@
 # pyproject.toml
-# Tooling config for this Django repo.
+# Project metadata + dependencies (managed by uv) and tooling config.
 # Note: flake8 does NOT read pyproject.toml by default,
 # so keep your existing .flake8 for flake8 settings.
+
+[project]
+name = "personal-assistant"
+version = "0.1.0"
+description = "Django personal-assistant app (deployed to Heroku)"
+readme = "README.md"
+requires-python = "==3.11.*"
+dependencies = [
+    "boto3==1.28.43",
+    "celery==5.4.0",
+    "django==4.1.7",
+    "django-celery-beat==2.7.0",
+    "django-storages==1.14",
+    "djangorestframework==3.15.1",
+    "docutils==0.19",
+    "gunicorn==20.1.0",
+    "pillow==10.0.0",
+    "psycopg2-binary==2.9.5",
+    "python-dotenv==1.0.0",
+    "redis==5.2.1",
+    "reportlab==4.4.7",
+    "setuptools==80.9.0",
+    "tzdata==2022.7",
+    "whitenoise==6.3.0",
+]
+
+[dependency-groups]
+dev = [
+    "black==25.12.0",
+    "coverage==7.13.1",
+    "debugpy==1.8.19",
+    "factory-boy==3.3.3",
+    "flake8==7.3.0",
+    "isort==7.0.0",
+    "pytest==9.0.2",
+    "pytest-cov==7.0.0",
+    "pytest-django==4.11.1",
+    "ruff==0.14.11",
+]
+
+[tool.uv]
+# This is a Django site, not an installable library: don't build/install it.
+package = false
 
 [tool.black]
 line-length = 88
