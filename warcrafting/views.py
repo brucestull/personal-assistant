@@ -16,7 +16,6 @@ from base.mixins import RegistrationAcceptedMixin
 from .forms import CharacterForm, CharacterProfessionForm
 from .models import Character, CharacterProfession
 
-
 # ---------------------------------------------------------------------------
 # Dashboard
 # ---------------------------------------------------------------------------
@@ -92,9 +91,11 @@ class CharacterCreateView(RegistrationAcceptedMixin, CreateView):
     form_class = CharacterForm
     template_name = "warcrafting/character_form.html"
 
-    def form_valid(self, form):
-        form.instance.owner = self.request.user
-        return super().form_valid(form)
+    def get_form_kwargs(self):
+        """Set the owner first, so the form can check for duplicates."""
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = Character(owner=self.request.user)
+        return kwargs
 
     def get_success_url(self):
         return reverse_lazy(
@@ -151,9 +152,11 @@ class CharacterProfessionCreateView(RegistrationAcceptedMixin, CreateView):
         ctx["character"] = self.get_character()
         return ctx
 
-    def form_valid(self, form):
-        form.instance.character = self.get_character()
-        return super().form_valid(form)
+    def get_form_kwargs(self):
+        """Set the character first, so the form can check for duplicates."""
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = CharacterProfession(character=self.get_character())
+        return kwargs
 
     def get_success_url(self):
         return reverse_lazy(

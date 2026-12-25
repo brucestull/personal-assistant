@@ -12,6 +12,7 @@ from warcrafting.models import (
     ProfessionTier,
 )
 
+from .helpers import new_profession
 
 User = get_user_model()
 
@@ -23,16 +24,16 @@ User = get_user_model()
 
 @pytest.mark.django_db
 def test_profession_str_and_ordering():
-    Profession.objects.create(name="Mining")
-    Profession.objects.create(name="Herbalism")
+    new_profession(name="Mining")
+    new_profession(name="Herbalism")
     names = list(Profession.objects.values_list("name", flat=True))
     assert names == sorted(names)  # ordering Meta
     assert str(Profession.objects.get(name="Mining")) == "Mining"
 
 
 @pytest.mark.django_db
-def test_profession_tier_names_property_orders_by_expansion_label():
-    prof = Profession.objects.create(name="Mining")
+def test_profession_tier_names_property_orders_by_release():
+    prof = new_profession(name="Mining")
     ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CATACLYSM,
@@ -46,9 +47,9 @@ def test_profession_tier_names_property_orders_by_expansion_label():
         expansion_label=ProfessionTier.ExpansionLabel.BFA,
     )
 
-    # tier_names should respect explicit order_by("expansion_label")
+    # tier_names lists the oldest expansion first
     tier_names = prof.tier_names
-    assert tier_names == "Battle for Azeroth, Cataclysm, Classic"
+    assert tier_names == "Classic, Cataclysm, Battle for Azeroth"
 
 
 # ---------------------------------------------------------------------------
@@ -58,7 +59,7 @@ def test_profession_tier_names_property_orders_by_expansion_label():
 
 @pytest.mark.django_db
 def test_profession_tier_str_and_unique_together():
-    prof = Profession.objects.create(name="Mining")
+    prof = new_profession(name="Mining")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CATACLYSM,
@@ -78,7 +79,7 @@ def test_profession_tier_str_and_unique_together():
 @pytest.mark.django_db
 def test_profession_tier_auto_fills_max_skill():
     """ProfessionTier.save() auto-fills max_skill from EXPANSION_MAX_SKILLS."""
-    prof = Profession.objects.create(name="Alchemy")
+    prof = new_profession(name="Alchemy")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -108,6 +109,7 @@ def test_profession_tier_expansion_label_choices():
         "Shadowlands",
         "Dragonflight",
         "The War Within",
+        "Midnight",
     }
     assert labels == expected
 
@@ -129,7 +131,7 @@ def test_character_str_and_unique_together():
     )
     assert str(char) == "Arthas (arthas)"
 
-    # unique_together(owner, name)
+    # one name per owner, region and realm
     with pytest.raises(IntegrityError):
         Character.objects.create(
             owner=user,
@@ -164,7 +166,7 @@ def test_character_profession_summary_with_tiers():
         level=70,
     )
 
-    prof = Profession.objects.create(name="Tailoring")
+    prof = new_profession(name="Tailoring")
     classic = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -189,7 +191,7 @@ def test_character_profession_summary_with_tiers():
 
 
 @pytest.mark.django_db
-def test_character_total_gold_counts_only_gold_assets():
+def test_character_total_gold_uses_gold_field():
     user = User.objects.create_user(username="thrall", password="secret")
     char = Character.objects.create(
         owner=user,
@@ -199,30 +201,14 @@ def test_character_total_gold_counts_only_gold_assets():
         level=60,
     )
 
-    # No assets yet
     assert char.total_gold() == 0
 
-    # Add some assets: gold and non-gold
+    # Old gold assets are kept, but no longer counted
     Asset.objects.create(
-        character=char,
-        name="Gold",
-        category=Asset.Category.GOLD,
-        quantity=123,
+        character=char, name="Gold", category=Asset.Category.GOLD, quantity=123
     )
-    Asset.objects.create(
-        character=char,
-        name="Cool Axe",
-        category=Asset.Category.GEAR,
-        quantity=1,
-    )
-    Asset.objects.create(
-        character=char,
-        name="More Gold",
-        category=Asset.Category.GOLD,
-        quantity=7,
-    )
-
-    assert char.total_gold() == 130  # 123 + 7
+    char.gold = 130
+    assert char.total_gold() == 130
 
 
 @pytest.mark.django_db
@@ -258,7 +244,7 @@ def test_character_profession_str():
         race=Character.WowRace.ORC,
         level=70,
     )
-    prof = Profession.objects.create(name="Blacksmithing")
+    prof = new_profession(name="Blacksmithing")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -281,7 +267,7 @@ def test_character_profession_skill_percentage():
         race=Character.WowRace.DRAENEI,
         level=70,
     )
-    prof = Profession.objects.create(name="Alchemy")
+    prof = new_profession(name="Alchemy")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -303,7 +289,7 @@ def test_character_profession_skill_percentage_no_max():
         race=Character.WowRace.DRACTHYR,
         level=70,
     )
-    prof = Profession.objects.create(name="Engineering")
+    prof = new_profession(name="Engineering")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label="Custom Tier",
@@ -325,7 +311,7 @@ def test_character_profession_unique_together():
         race=Character.WowRace.NIGHT_ELF,
         level=70,
     )
-    prof = Profession.objects.create(name="Herbalism")
+    prof = new_profession(name="Herbalism")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,

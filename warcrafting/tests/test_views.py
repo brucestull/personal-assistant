@@ -205,6 +205,9 @@ def test_character_create_post_creates_character(client):
     client.force_login(user)
     data = {
         "name": "NewHero",
+        "region": "us",
+        "roster_role": 2,
+        "gold": 0,
         "wow_class": Character.WowClass.MAGE,
         "race": Character.WowRace.HUMAN,
         "level": 70,
@@ -220,6 +223,9 @@ def test_character_create_sets_owner_to_logged_in_user(client):
     client.force_login(user)
     data = {
         "name": "MyChar",
+        "region": "us",
+        "roster_role": 2,
+        "gold": 0,
         "wow_class": Character.WowClass.DRUID,
         "race": Character.WowRace.NIGHT_ELF,
         "level": 55,
@@ -253,6 +259,9 @@ def test_character_update_saves_changes(client):
     client.force_login(user)
     data = {
         "name": "UpdatedName",
+        "region": "us",
+        "roster_role": 2,
+        "gold": 0,
         "wow_class": Character.WowClass.PALADIN,
         "race": Character.WowRace.HUMAN,
         "level": 80,
