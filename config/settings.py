@@ -259,6 +259,10 @@ else:
     # In CI/tests we never want to talk to a real SMTP server.
     if ENVIRONMENT == "test":
         EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+        # Django's normal password hashing is slow on purpose, and most tests
+        # create users. Test passwords protect nothing, so use a fast hasher.
+        # Never use this outside tests.
+        PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     else:
         # EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
         EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
