@@ -30,7 +30,7 @@
           </td>
           <td>{{ character.profile_line }}</td>
           <td>{{ character.total_gold|default:"0" }} g</td>
-          <td>{{ character.profession_summary }}</td>
+          <td>{{ character.profession_headline }}</td>
           <td>
             <a href="{% url 'warcrafting:character_update' character.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
             <a href="{% url 'warcrafting:character_delete' character.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>

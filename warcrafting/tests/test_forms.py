@@ -4,7 +4,9 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from warcrafting.forms import CharacterForm, CharacterProfessionForm
-from warcrafting.models import Character, Profession, ProfessionTier
+from warcrafting.models import Character, ProfessionTier
+
+from .helpers import new_profession
 
 User = get_user_model()
 
@@ -21,6 +23,9 @@ def test_character_form_valid():
         "wow_class": Character.WowClass.MAGE,
         "race": Character.WowRace.HUMAN,
         "level": 70,
+        "region": "us",
+        "roster_role": 2,
+        "gold": 0,
     }
     form = CharacterForm(data=data)
     assert form.is_valid()
@@ -32,6 +37,9 @@ def test_character_form_invalid_missing_name():
         "wow_class": Character.WowClass.MAGE,
         "race": Character.WowRace.HUMAN,
         "level": 70,
+        "region": "us",
+        "roster_role": 2,
+        "gold": 0,
     }
     form = CharacterForm(data=data)
     assert not form.is_valid()
@@ -45,7 +53,7 @@ def test_character_form_invalid_missing_name():
 
 @pytest.mark.django_db
 def test_character_profession_form_valid():
-    prof = Profession.objects.create(name="Mining")
+    prof = new_profession(name="Mining")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -58,7 +66,7 @@ def test_character_profession_form_valid():
 
 @pytest.mark.django_db
 def test_character_profession_form_skill_exceeds_max():
-    prof = Profession.objects.create(name="Herbalism")
+    prof = new_profession(name="Herbalism")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -81,7 +89,7 @@ def test_character_profession_form_invalid_missing_tier():
 @pytest.mark.django_db
 def test_character_profession_form_no_max_skill_allows_any_value():
     """Tiers without max_skill should not block any skill value."""
-    prof = Profession.objects.create(name="Fishing")
+    prof = new_profession(name="Fishing")
     tier = ProfessionTier.objects.create(
         profession=prof, expansion_label="Custom", max_skill=None
     )

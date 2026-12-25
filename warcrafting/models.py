@@ -1,9 +1,9 @@
 # warcrafting/models.py
 
 from django.conf import settings
-from django.db import models
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-
+from django.db import models
 
 # ---------------------------------------------------------------------------
 # Choices
@@ -30,6 +30,32 @@ PROFESSION_NAME_CHOICES = [
 ]
 
 
+def _specs(wow_class, class_label, *names):
+    """Build one dropdown group, e.g. ("druid:balance", "Balance")."""
+    return (
+        class_label,
+        [(f"{wow_class}:{n.lower().replace(' ', '_')}", n) for n in names],
+    )
+
+
+# Grouped by class, so the dropdown is easy to scan.
+SPEC_CHOICES = [
+    _specs("death_knight", "Death Knight", "Blood", "Frost", "Unholy"),
+    _specs("demon_hunter", "Demon Hunter", "Devourer", "Havoc", "Vengeance"),
+    _specs("druid", "Druid", "Balance", "Feral", "Guardian", "Restoration"),
+    _specs("evoker", "Evoker", "Augmentation", "Devastation", "Preservation"),
+    _specs("hunter", "Hunter", "Beast Mastery", "Marksmanship", "Survival"),
+    _specs("mage", "Mage", "Arcane", "Fire", "Frost"),
+    _specs("monk", "Monk", "Brewmaster", "Mistweaver", "Windwalker"),
+    _specs("paladin", "Paladin", "Holy", "Protection", "Retribution"),
+    _specs("priest", "Priest", "Discipline", "Holy", "Shadow"),
+    _specs("rogue", "Rogue", "Assassination", "Outlaw", "Subtlety"),
+    _specs("shaman", "Shaman", "Elemental", "Enhancement", "Restoration"),
+    _specs("warlock", "Warlock", "Affliction", "Demonology", "Destruction"),
+    _specs("warrior", "Warrior", "Arms", "Fury", "Protection"),
+]
+
+
 class TimeStampedModel(models.Model):
     """Abstract base model for created/updated timestamps."""
 
@@ -46,26 +72,57 @@ class Profession(TimeStampedModel):
     Expansion-specific tiers hang off this via ProfessionTier.
     """
 
+    class Kind(models.TextChoices):
+        CRAFTING = "crafting", "Crafting"
+        GATHERING = "gathering", "Gathering"
+        SECONDARY = "secondary", "Secondary"
+
+    KIND_BY_NAME = {
+        "Herbalism": Kind.GATHERING,
+        "Mining": Kind.GATHERING,
+        "Skinning": Kind.GATHERING,
+        "Archaeology": Kind.SECONDARY,
+        "Cooking": Kind.SECONDARY,
+        "Fishing": Kind.SECONDARY,
+    }
+
     name = models.CharField(
         max_length=64,
         unique=True,
         choices=PROFESSION_NAME_CHOICES,
         help_text="Select a World of Warcraft profession.",
     )
+    kind = models.CharField(
+        max_length=16,
+        choices=Kind.choices,
+        blank=True,
+        help_text="Filled in automatically from the profession.",
+    )
 
     class Meta:
         ordering = ["name"]
+
+    def save(self, *args, **kwargs):
+        """Fill in kind from the profession name when it is blank."""
+        if not self.kind:
+            self.kind = self.KIND_BY_NAME.get(self.name, self.Kind.CRAFTING)
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.name
 
     @property
+    def characters(self):
+        """Characters with this profession in any expansion, each listed once."""
+        return Character.objects.filter(professions__profession=self).distinct()
+
+    @property
     def tier_names(self) -> str:
         """
-        Convenience summary of expansion tiers, e.g.
+        Convenience summary of expansion tiers, oldest first, e.g.
         'Classic, Burning Crusade, Wrath of the Lich King'.
         """
-        tiers = self.tiers.order_by("expansion_label").values_list(
+        tiers = self.tiers.order_by("expansion_order").values_list(
             "expansion_label", flat=True
         )
         return ", ".join(tiers)
@@ -93,6 +150,7 @@ class ProfessionTier(TimeStampedModel):
         SHADOWLANDS = "Shadowlands", "Shadowlands"
         DRAGONFLIGHT = "Dragonflight", "Dragonflight"
         WAR_WITHIN = "The War Within", "The War Within"
+        MIDNIGHT = "Midnight", "Midnight"
 
     # Default max skill per expansion tier
     EXPANSION_MAX_SKILLS = {
@@ -107,6 +165,15 @@ class ProfessionTier(TimeStampedModel):
         "Shadowlands": 150,
         "Dragonflight": 100,
         "The War Within": 100,
+        "Midnight": 100,
+    }
+
+    # Professions that differ from their expansion's default
+    MAX_SKILL_OVERRIDES = {
+        ("Alchemy", "Shadowlands"): 175,
+        ("Archaeology", "Classic"): 950,  # one skill bar for all expansions
+        ("Fishing", "The War Within"): 300,
+        ("Fishing", "Midnight"): 300,
     }
 
     profession = models.ForeignKey(
@@ -124,15 +191,32 @@ class ProfessionTier(TimeStampedModel):
         null=True,
         help_text="Max skill for this tier (auto-filled if left blank).",
     )
+    expansion_order = models.PositiveSmallIntegerField(
+        default=0,
+        editable=False,
+        help_text="Release order, so the newest expansion sorts first.",
+    )
+    guide_url = models.URLField(
+        "Guide URL",
+        blank=True,
+        help_text="Leveling or specialization guide for this tier.",
+    )
 
     class Meta:
         unique_together = ("profession", "expansion_label")
-        ordering = ["profession__name", "expansion_label"]
+        ordering = ["profession__name", "-expansion_order"]
 
     def save(self, *args, **kwargs):
-        """Auto-fill max_skill from expansion defaults when not provided."""
+        """Auto-fill max_skill, and keep expansion_order matching the label."""
         if self.max_skill is None:
-            self.max_skill = self.EXPANSION_MAX_SKILLS.get(self.expansion_label)
+            self.max_skill = self.MAX_SKILL_OVERRIDES.get(
+                (self.profession.name, self.expansion_label),
+                self.EXPANSION_MAX_SKILLS.get(self.expansion_label),
+            )
+        if self.expansion_label in self.ExpansionLabel.values:
+            self.expansion_order = (
+                self.ExpansionLabel.values.index(self.expansion_label) + 1
+            )
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
@@ -188,6 +272,62 @@ class Character(TimeStampedModel):
         DRACTHYR = "dracthyr", "Dracthyr"
         # The War Within
         EARTHEN = "earthen", "Earthen"
+        # Midnight
+        HARANIR = "haranir", "Haranir"
+
+    class Faction(models.TextChoices):
+        ALLIANCE = "alliance", "Alliance"
+        HORDE = "horde", "Horde"
+
+    class Region(models.TextChoices):
+        US = "us", "Americas & Oceania"
+        EU = "eu", "Europe"
+        KR = "kr", "Korea"
+        TW = "tw", "Taiwan"
+
+    class RosterRole(models.IntegerChoices):
+        """Numbered so that mains sort first and parked characters last."""
+
+        MAIN = 1, "Main"
+        ALT = 2, "Alt"
+        BANK = 3, "Bank"
+        PARKED = 4, "Parked"
+
+    # Races missing here (Pandaren, Dracthyr, Earthen, Haranir) can be either.
+    FACTION_BY_RACE = {
+        **dict.fromkeys(
+            [
+                "human",
+                "night_elf",
+                "gnome",
+                "dwarf",
+                "draenei",
+                "worgen",
+                "void_elf",
+                "lightforged_draenei",
+                "dark_iron_dwarf",
+                "kul_tiran",
+                "mechagnome",
+            ],
+            "alliance",
+        ),
+        **dict.fromkeys(
+            [
+                "orc",
+                "undead",
+                "tauren",
+                "troll",
+                "blood_elf",
+                "goblin",
+                "highmountain_tauren",
+                "nightborne",
+                "maghar_orc",
+                "zandalari_troll",
+                "vulpera",
+            ],
+            "horde",
+        ),
+    }
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -195,6 +335,21 @@ class Character(TimeStampedModel):
         related_name="wow_characters",
     )
     name = models.CharField(max_length=64)
+    region = models.CharField(max_length=2, choices=Region.choices, default=Region.US)
+    realm = models.CharField(
+        max_length=64, blank=True, help_text="Realm name, e.g. 'Area 52'."
+    )
+    roster_role = models.PositiveSmallIntegerField(
+        choices=RosterRole.choices,
+        default=RosterRole.ALT,
+        help_text="Mains are listed first, parked characters last.",
+    )
+    faction = models.CharField(
+        max_length=8,
+        choices=Faction.choices,
+        blank=True,
+        help_text="Filled in from race. Only needed for races that can be either.",
+    )
     wow_class = models.CharField(
         max_length=32,
         choices=WowClass.choices,
@@ -209,6 +364,22 @@ class Character(TimeStampedModel):
         validators=[MinValueValidator(1)],
         help_text="Current character level.",
     )
+    spec = models.CharField(
+        "Specialization",
+        max_length=32,
+        choices=SPEC_CHOICES,
+        blank=True,
+        help_text="Main specialization.",
+    )
+    item_level = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Equipped item level."
+    )
+    gold = models.PositiveIntegerField(
+        default=0, help_text="Whole gold pieces carried by this character."
+    )
+    notes = models.TextField(
+        blank=True, help_text="What this character is for, or what to do next."
+    )
 
     professions = models.ManyToManyField(
         ProfessionTier,
@@ -219,8 +390,25 @@ class Character(TimeStampedModel):
     )
 
     class Meta:
-        ordering = ["owner__username", "name"]
-        unique_together = ("owner", "name")
+        ordering = ["owner__username", "roster_role", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "region", "realm", "name"],
+                name="warcrafting_unique_character_per_realm",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.spec and not self.spec.startswith(f"{self.wow_class}:"):
+            raise ValidationError(
+                "The specialization belongs to a different class than this character."
+            )
+
+    def save(self, *args, **kwargs):
+        """Fill in faction for races that only have one."""
+        self.faction = self.FACTION_BY_RACE.get(self.race, self.faction)
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"{self.name} ({self.owner})"
@@ -247,11 +435,38 @@ class Character(TimeStampedModel):
 
     profession_summary.short_description = "Professions"
 
-    def total_gold(self) -> int:
-        gold_assets = self.assets.filter(
-            category=Asset.Category.GOLD  # type: ignore[name-defined]
+    @property
+    def base_professions(self):
+        """This character's professions (e.g. Alchemy), each listed once."""
+        return Profession.objects.filter(tiers__characters=self).distinct()
+
+    def profession_headline(self) -> str:
+        """
+        One entry per profession, showing only its newest expansion tier, e.g.
+        'Midnight Alchemy 88/100, The War Within Fishing 60/300'.
+        """
+        newest = {}
+        for cp in self.character_professions.all():
+            tier = cp.profession_tier
+            best = newest.get(tier.profession_id)
+            if (
+                best is None
+                or tier.expansion_order > best.profession_tier.expansion_order
+            ):
+                newest[tier.profession_id] = cp
+        if not newest:
+            return "No professions"
+        return ", ".join(
+            f"{cp.profession_tier} {cp.skill_display}"
+            for cp in sorted(
+                newest.values(), key=lambda cp: cp.profession_tier.profession.name
+            )
         )
-        return sum(a.quantity for a in gold_assets)
+
+    profession_headline.short_description = "Professions (newest tier)"
+
+    def total_gold(self) -> int:
+        return self.gold
 
     total_gold.short_description = "Gold (g)"
 
@@ -287,24 +502,39 @@ class CharacterProfession(TimeStampedModel):
         validators=[MinValueValidator(0)],
         help_text="Your current skill level in this expansion tier.",
     )
+    focus = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="What this character specializes in, e.g. 'Potions'.",
+    )
+    notes = models.TextField(blank=True)
 
     class Meta:
         unique_together = ("character", "profession_tier")
-        ordering = ["character__name", "profession_tier__profession__name"]
+        ordering = [
+            "character__roster_role",
+            "character__name",
+            "profession_tier__profession__name",
+            "-profession_tier__expansion_order",
+        ]
 
     def __str__(self) -> str:
         return (
-            f"{self.character.name} - {self.profession_tier} "
-            f"({self.current_skill})"
+            f"{self.character.name} - {self.profession_tier} " f"({self.current_skill})"
         )
+
+    @property
+    def skill_display(self) -> str:
+        """Skill as '88/100', or just '88' if the max is unknown."""
+        if self.profession_tier.max_skill:
+            return f"{self.current_skill}/{self.profession_tier.max_skill}"
+        return str(self.current_skill)
 
     @property
     def skill_percentage(self):
         """Percentage progress toward max skill, or None if max is unknown."""
         if self.profession_tier.max_skill:
-            return round(
-                (self.current_skill / self.profession_tier.max_skill) * 100, 1
-            )
+            return round((self.current_skill / self.profession_tier.max_skill) * 100, 1)
         return None
 
 

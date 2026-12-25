@@ -19,6 +19,7 @@ from warcrafting.models import (
     ProfessionTier,
 )
 
+from .helpers import new_profession
 
 User = get_user_model()
 
@@ -31,7 +32,7 @@ def test_profession_admin_registered():
 
 @pytest.mark.django_db
 def test_profession_admin_tier_count_and_tier_names_short_empty():
-    prof = Profession.objects.create(name="Mining")
+    prof = new_profession(name="Mining")
     model_admin = ProfessionAdmin(Profession, admin.site)
 
     assert model_admin.tier_count(prof) == 0
@@ -40,7 +41,7 @@ def test_profession_admin_tier_count_and_tier_names_short_empty():
 
 @pytest.mark.django_db
 def test_profession_admin_tier_names_short_with_few_tiers():
-    prof = Profession.objects.create(name="Herbalism")
+    prof = new_profession(name="Herbalism")
     ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -60,7 +61,7 @@ def test_profession_admin_tier_names_short_with_few_tiers():
 
 @pytest.mark.django_db
 def test_profession_admin_tier_names_short_with_many_tiers():
-    prof = Profession.objects.create(name="Alchemy")
+    prof = new_profession(name="Alchemy")
     for label in [
         ProfessionTier.ExpansionLabel.CLASSIC,
         ProfessionTier.ExpansionLabel.BURNING_CRUSADE,
@@ -72,7 +73,8 @@ def test_profession_admin_tier_names_short_with_many_tiers():
     model_admin = ProfessionAdmin(Profession, admin.site)
     short = model_admin.tier_names_short(prof)
 
-    assert "Classic" in short
+    # Newest first, so the oldest is the one left out
+    assert short.startswith("Cataclysm")
     assert "(+1 more)" in short
 
 
@@ -100,7 +102,7 @@ def test_character_profession_admin_skill_percentage():
         race=Character.WowRace.HUMAN,
         level=70,
     )
-    prof = Profession.objects.create(name="Skinning")
+    prof = new_profession(name="Skinning")
     tier = ProfessionTier.objects.create(
         profession=prof,
         expansion_label=ProfessionTier.ExpansionLabel.CLASSIC,
@@ -124,7 +126,7 @@ def test_character_profession_admin_skill_percentage_no_max():
         race=Character.WowRace.GNOME,
         level=70,
     )
-    prof = Profession.objects.create(name="Fishing")
+    prof = new_profession(name="Fishing")
     tier = ProfessionTier.objects.create(
         profession=prof, expansion_label="Custom", max_skill=None
     )
@@ -137,34 +139,8 @@ def test_character_profession_admin_skill_percentage_no_max():
 
 
 @pytest.mark.django_db
-def test_character_admin_registered_and_formatted_gold_and_profession_summary():
-    assert Character in admin.site._registry
-    model_admin = CharacterAdmin(Character, admin.site)
-
-    user = User.objects.create_user(username="anduin", password="secret")
-    char = Character.objects.create(
-        owner=user,
-        name="Anduin",
-        wow_class=Character.WowClass.PRIEST,
-        race=Character.WowRace.HUMAN,
-        level=70,
-    )
-
-    # No assets yet
-    assert model_admin.formatted_gold(char) == "0 g"
-
-    # Add some gold
-    Asset.objects.create(
-        character=char,
-        name="Gold",
-        category=Asset.Category.GOLD,
-        quantity=1000,
-    )
-
-    assert model_admin.formatted_gold(char) == "1,000 g"
-
-    # profession_summary is delegated to model method
-    assert model_admin.profession_summary(char) == char.profession_summary()
+def test_character_admin_registered():
+    assert isinstance(admin.site._registry[Character], CharacterAdmin)
 
 
 @pytest.mark.django_db

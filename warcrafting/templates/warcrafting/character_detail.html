@@ -12,8 +12,18 @@
 </div>
 
 <p><strong>Profile:</strong> {{ character.profile_line }}</p>
+{% if character.spec %}<p><strong>Specialization:</strong> {{ character.get_spec_display }}</p>{% endif %}
+{% if character.item_level %}<p><strong>Item level:</strong> {{ character.item_level }}</p>{% endif %}
+<p><strong>Role:</strong> {{ character.get_roster_role_display }}</p>
+{% if character.realm %}<p><strong>Realm:</strong> {{ character.realm }} ({{ character.get_region_display }})</p>{% endif %}
+{% if character.faction %}<p><strong>Faction:</strong> {{ character.get_faction_display }}</p>{% endif %}
 <p><strong>Owner:</strong> {{ character.owner.username }}</p>
 <p><strong>Total Gold:</strong> {{ character.total_gold }} g</p>
+
+{% if character.notes %}
+  <h2>Notes</h2>
+  <p>{{ character.notes|linebreaksbr }}</p>
+{% endif %}
 
 <div class="d-flex justify-content-between align-items-center mb-2">
   <h2>Professions</h2>
@@ -31,13 +41,21 @@
           <th>Skill</th>
           <th>Max</th>
           <th>Progress</th>
+          <th>Focus</th>
+          <th>Notes</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for cp in profs %}
           <tr>
-            <td>{{ cp.profession_tier }}</td>
+            <td>
+              {% if cp.profession_tier.guide_url %}
+                <a href="{{ cp.profession_tier.guide_url }}">{{ cp.profession_tier }}</a>
+              {% else %}
+                {{ cp.profession_tier }}
+              {% endif %}
+            </td>
             <td>{{ cp.current_skill }}</td>
             <td>{% if cp.profession_tier.max_skill %}{{ cp.profession_tier.max_skill }}{% else %}&mdash;{% endif %}</td>
             <td>
@@ -54,6 +72,8 @@
                 &mdash;
               {% endif %}
             </td>
+            <td>{{ cp.focus }}</td>
+            <td>{{ cp.notes|linebreaksbr }}</td>
             <td>
               <a href="{% url 'warcrafting:characterprofession_update' cp.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
               <a href="{% url 'warcrafting:characterprofession_delete' cp.pk %}" class="btn btn-sm btn-outline-danger">Remove</a>
