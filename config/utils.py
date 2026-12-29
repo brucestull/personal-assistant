@@ -1,5 +1,17 @@
 # config/utils.py
 
+import os
+
+
+def get_list_from_env(name, default=()):
+    """
+    Read a comma-separated environment variable as a list.
+
+    `default` is used when the variable is missing or empty.
+    """
+    values = [value.strip() for value in os.environ.get(name, "").split(",")]
+    return [value for value in values if value] or list(default)
+
 
 def get_database_config_variables(url):
     """
