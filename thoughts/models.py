@@ -33,4 +33,4 @@ class Thought(CreatedUpdatedBase):
     class Meta:
         verbose_name = "Thought"
         verbose_name_plural = "Thoughts"
-        ordering = ("-created",)
+        ordering = ["-created"]

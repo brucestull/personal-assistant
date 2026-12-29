@@ -17,7 +17,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from config.utils import get_database_config_variables
+from config.utils import get_database_config_variables, get_list_from_env
 
 
 # Loads variables from .env
@@ -232,7 +232,8 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 
 if ENVIRONMENT == "production":
-    MIDDLEWARE = MIDDLEWARE + ["whitenoise.middleware.WhiteNoiseMiddleware"]
+    # WhiteNoise serves the static files. It belongs right after SecurityMiddleware.
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
     database_config_variables = get_database_config_variables(
         os.environ.get("DATABASE_URL")
     )
@@ -249,10 +250,22 @@ if ENVIRONMENT == "production":
             "PASSWORD": database_config_variables["DATABASE_PASSWORD"],
         }
     }
-    ALLOWED_HOSTS = [
-        "flynnt-knapp-8e0b83ab9b88.herokuapp.com",
-        "dev.quarterdeck.flynntknapp.com",
-    ]
+    # The names this site answers to, separated by commas. The defaults are Heroku's.
+    ALLOWED_HOSTS = get_list_from_env(
+        "ALLOWED_HOSTS",
+        default=[
+            "flynnt-knapp-8e0b83ab9b88.herokuapp.com",
+            "dev.quarterdeck.flynntknapp.com",
+        ],
+    )
+    # Only for forms sent from another address, each with "https://" in front.
+    CSRF_TRUSTED_ORIGINS = get_list_from_env("CSRF_TRUSTED_ORIGINS")
+    # Heroku's router and Traefik both handle HTTPS, and pass the request on as
+    # plain HTTP. This header says how the visitor really connected.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # Browsers send the login and form cookies over HTTPS only.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
     SECRET_KEY = os.environ.get("SECRET_KEY")
     STATIC_ROOT = BASE_DIR / "staticfiles"
 else:
@@ -286,8 +299,14 @@ else:
     ]
 
 # Celery settings
-CELERY_BROKER_URL = os.environ.get("REDISCLOUD_URL", "redis://localhost:6379/0")
-CELERY_RESULT_BACKEND = os.environ.get("REDISCLOUD_URL", "redis://localhost:6379/0")
+# REDIS_URL is used at home, REDISCLOUD_URL is the name of the Heroku add-on.
+REDIS_URL = (
+    os.environ.get("REDIS_URL")
+    or os.environ.get("REDISCLOUD_URL")
+    or "redis://localhost:6379/0"
+)
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
 # If set to True, tasks will be executed immediately and synchronously,
 # rather than being sent to the message broker.
 # This is useful for debugging, but should be set to False in production.
