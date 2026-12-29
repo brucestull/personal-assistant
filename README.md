@@ -8,6 +8,7 @@ A brief description of what the application does and the problem it solves. Incl
 ## Table of Contents
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Run with Docker](#run-with-docker)
 - [Features](#features)
 - [Contributing](#contributing)
 - [License](#license)
@@ -22,6 +23,24 @@ Instructions for setting up the development environment.
 
 ## Quick Start
 Step-by-step guide for getting a basic implementation up and running.
+
+## Run with Docker
+
+The website, worker, PostgreSQL and Redis, behind [homelab-traefik](https://github.com/brucestull/homelab-traefik):
+
+```bash
+cp .env-dist .env
+```
+
+Fill in `.env`, then:
+
+```bash
+docker compose up -d --build
+```
+
+- `docker compose up -d --build web` leaves out the worker. Use that while another copy of the same data still sends the scheduled emails.
+- The site is only reached through Traefik, at the name in `TRAEFIK_HOST`.
+- Heroku doesn't use these files. It uses the `Procfile`.
 
 ## Features
 An outline of the core features and any unique selling points of the application.
