@@ -20,9 +20,11 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic.base import TemplateView
 
+from base.views import health_check
 from config.settings import THE_SITE_NAME
 
 urlpatterns = [
+    path("health-check/", health_check, name="health-check"),
     path(
         "",
         TemplateView.as_view(
