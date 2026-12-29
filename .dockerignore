@@ -1,0 +1,15 @@
+# Everything that starts with a dot: .git, .venv, .env and so on.
+.*
+**/__pycache__
+**/*.pyc
+*.sqlite3
+celerybeat*
+htmlcov
+staticfiles
+test-results
+# Not needed to run the app.
+Dockerfile
+compose.yml
+ISSUES
+docs
+notes

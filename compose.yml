@@ -1,0 +1,119 @@
+# Personal Assistant at home, behind Traefik (repo homelab-traefik).
+# Copy .env-dist to .env and fill it in first.
+#
+#   docker compose up -d --build web    website, database and Redis, WITHOUT the worker
+#   docker compose up -d --build        everything
+name: personal-assistant
+
+x-app: &app
+  image: personal-assistant:latest
+  restart: unless-stopped
+  init: true
+  # Passwords and keys. Everything that isn't secret is below.
+  env_file: .env
+  environment: &app-environment
+    ENVIRONMENT: production
+    # localhost is for the health check inside the container.
+    ALLOWED_HOSTS: "${TRAEFIK_HOST:?set TRAEFIK_HOST in .env},localhost"
+    DATABASE_URL: "postgres://pa:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/personal_assistant"
+    REDIS_URL: redis://redis:6379/0
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  web:
+    <<: *app
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - default
+      - edge
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=edge"
+      # https://TRAEFIK_HOST/
+      - "traefik.http.routers.personal-assistant.rule=Host(`${TRAEFIK_HOST}`)"
+      - "traefik.http.routers.personal-assistant.entrypoints=websecure"
+      - "traefik.http.routers.personal-assistant.tls=true"
+      # http://TRAEFIK_HOST/ only sends the browser to the https address.
+      - "traefik.http.routers.personal-assistant-http.rule=Host(`${TRAEFIK_HOST}`)"
+      - "traefik.http.routers.personal-assistant-http.entrypoints=web"
+      - "traefik.http.routers.personal-assistant-http.middlewares=personal-assistant-to-https"
+      - "traefik.http.middlewares.personal-assistant-to-https.redirectscheme.scheme=https"
+      - "traefik.http.services.personal-assistant.loadbalancer.server.port=8000"
+    healthcheck:
+      test: ["CMD", "python", "docker/healthcheck_web.py"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 120s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["docker/start-worker.sh"]
+    # Start after web is healthy, so jobs never run on a half-updated database.
+    depends_on:
+      web:
+        condition: service_healthy
+    # Give a running job time to finish.
+    stop_grace_period: 30s
+    healthcheck:
+      # $$ is a normal $ for the shell in the container.
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME"]
+      interval: 2m
+      start_interval: 5s
+      start_period: 60s
+      timeout: 20s
+      retries: 3
+
+  db:
+    # The same major version as on Heroku.
+    image: postgres:15-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pa
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: personal_assistant
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    logging: *logging
+    healthcheck:
+      # Over the network (-h), because the first start also runs a temporary
+      # server that only answers inside the container.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U pa -d personal_assistant"]
+      interval: 30s
+      start_interval: 1s
+      start_period: 60s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    # Only passes jobs to the worker, so nothing is saved to disk. It has no password,
+    # because only the containers in this file can reach it.
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--protected-mode", "no"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      start_interval: 1s
+      start_period: 20s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  postgres-data:
+
+networks:
+  edge:
+    # Made once per host, by homelab-traefik.
+    external: true
