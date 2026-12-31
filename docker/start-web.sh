@@ -2,7 +2,7 @@
 # Stop here if a migration fails, instead of serving a half-updated site.
 set -e
 
-# The user table comes first, like in the Procfile for Heroku.
+# The user table comes first, because other apps point to it.
 python manage.py migrate accounts --noinput
 python manage.py migrate --noinput
 

@@ -5,12 +5,12 @@ This repo uses:
 - Celery worker(s) to execute tasks async
 - django-celery-beat as the **scheduler**, using the DB table-backed scheduler
 
-Your current settings read Redis from **REDISCLOUD_URL**:
-- CELERY_BROKER_URL = REDISCLOUD_URL (fallback: redis://localhost:6379/0)
-- CELERY_RESULT_BACKEND = REDISCLOUD_URL (fallback: redis://localhost:6379/0)
+Your current settings read Redis from **REDIS_URL**:
+- CELERY_BROKER_URL = REDIS_URL (fallback: redis://localhost:6379/0)
+- CELERY_RESULT_BACKEND = REDIS_URL (fallback: redis://localhost:6379/0)
 
 So on your machine, set:
-- `REDISCLOUD_URL=redis://localhost:6379/0`
+- `REDIS_URL=redis://localhost:6379/0`
 
 ---
 
@@ -24,7 +24,7 @@ Minimum to run prod-like locally:
 DJANGO_SETTINGS_MODULE=config.settings
 ENVIRONMENT=dev
 CELERY_TASK_ALWAYS_EAGER=false
-REDISCLOUD_URL=redis://localhost:6379/0
+REDIS_URL=redis://localhost:6379/0
 
 # Email must be real if you want real outbound messages:
 EMAIL_HOST=...
@@ -38,7 +38,7 @@ TEST_EMAIL_ADDRESS=you@yourdomain.com
 Important:
 
 * `CELERY_TASK_ALWAYS_EAGER=false` is what makes tasks go to Redis instead of running immediately in-process.
-* Your code does NOT read `REDIS_URL` for Celery. It reads `REDISCLOUD_URL`.
+* Your code reads `REDIS_URL` for Celery. The old name, from Heroku, no longer works.
 
 ---
 
@@ -119,9 +119,9 @@ celery -A config beat --loglevel=info \
   --scheduler django_celery_beat.schedulers:DatabaseScheduler
 ```
 
-### “Match the Procfile” mode: worker + beat in ONE process
+### “Match production” mode: worker + beat in ONE process
 
-Your Procfile does this:
+`docker/start-worker.sh` does this:
 
 ```bash
 celery -A config worker --beat --loglevel=info \
@@ -178,11 +178,11 @@ If you create one, beat should log that it picked up the schedule.
 
 ### Problem: Celery keeps trying to connect to a hosted Redis URL
 
-Cause: your `.env` has `REDISCLOUD_URL` set to the cloud add-on value.
+Cause: your `.env` has `REDIS_URL` set to the cloud add-on value.
 Fix: set it to local:
 
 ```env
-REDISCLOUD_URL=redis://localhost:6379/0
+REDIS_URL=redis://localhost:6379/0
 ```
 
 ### Problem: `Error: Connection refused` / `ConnectionError: [Errno 111]`

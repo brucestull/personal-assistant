@@ -250,18 +250,13 @@ if ENVIRONMENT == "production":
             "PASSWORD": database_config_variables["DATABASE_PASSWORD"],
         }
     }
-    # The names this site answers to, separated by commas. The defaults are Heroku's.
-    ALLOWED_HOSTS = get_list_from_env(
-        "ALLOWED_HOSTS",
-        default=[
-            "flynnt-knapp-8e0b83ab9b88.herokuapp.com",
-            "dev.quarterdeck.flynntknapp.com",
-        ],
-    )
+    # The names this site answers to, separated by commas. Without any, Django
+    # refuses every request.
+    ALLOWED_HOSTS = get_list_from_env("ALLOWED_HOSTS")
     # Only for forms sent from another address, each with "https://" in front.
     CSRF_TRUSTED_ORIGINS = get_list_from_env("CSRF_TRUSTED_ORIGINS")
-    # Heroku's router and Traefik both handle HTTPS, and pass the request on as
-    # plain HTTP. This header says how the visitor really connected.
+    # Traefik handles HTTPS, and passes the request on as plain HTTP. This header
+    # says how the visitor really connected.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     # Browsers send the login and form cookies over HTTPS only.
     SESSION_COOKIE_SECURE = True
@@ -282,7 +277,6 @@ else:
     ALLOWED_HOSTS = [
         "localhost",
         "127.0.0.1",
-        "flynnt-knapp-8e0b83ab9b88.herokuapp.com",
     ]
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
@@ -299,12 +293,7 @@ else:
     ]
 
 # Celery settings
-# REDIS_URL is used at home, REDISCLOUD_URL is the name of the Heroku add-on.
-REDIS_URL = (
-    os.environ.get("REDIS_URL")
-    or os.environ.get("REDISCLOUD_URL")
-    or "redis://localhost:6379/0"
-)
+REDIS_URL = os.environ.get("REDIS_URL") or "redis://localhost:6379/0"
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 # If set to True, tasks will be executed immediately and synchronously,

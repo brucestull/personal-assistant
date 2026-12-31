@@ -1,4 +1,4 @@
-# Personal Assistant at home. Heroku doesn't use this file.
+# Personal Assistant at home.
 # One image for both the website and the worker, see compose.yml.
 
 # ---- 1. Install the Python packages ----

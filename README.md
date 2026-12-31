@@ -40,7 +40,6 @@ docker compose up -d --build
 
 - `docker compose up -d --build web` leaves out the worker. Use that while another copy of the same data still sends the scheduled emails.
 - The site is only reached through Traefik, at the name in `TRAEFIK_HOST`.
-- Heroku doesn't use these files. It uses the `Procfile`.
 
 ## Features
 An outline of the core features and any unique selling points of the application.

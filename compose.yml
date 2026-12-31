@@ -75,7 +75,7 @@ services:
       retries: 3
 
   db:
-    # The same major version as on Heroku.
+    # A newer major version can't read this data: dump it first, then restore it.
     image: postgres:15-trixie
     restart: unless-stopped
     environment:

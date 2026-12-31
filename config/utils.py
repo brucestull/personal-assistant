@@ -15,7 +15,7 @@ def get_list_from_env(name, default=()):
 
 def get_database_config_variables(url):
     """
-    Parse the Heroku `DATABASE_URL` into a dictionary.
+    Parse the `DATABASE_URL` into a dictionary.
     """
     # Remove the `postgres://` from the beginning of the string
     url = url.split("://")[1]

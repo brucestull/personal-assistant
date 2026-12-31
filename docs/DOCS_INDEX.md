@@ -37,14 +37,6 @@ For descriptions of what each file covers, see [DOCS_SUMMARY.md](DOCS_SUMMARY.md
 
 ---
 
-## `runbooks/`
-
-| File | Description |
-|------|-------------|
-| [runbooks/Time_Based_Dyno_Scaling_Heroku_Scheduler.md](runbooks/Time_Based_Dyno_Scaling_Heroku_Scheduler.md) | Runbook: time-based Heroku dyno scaling via Heroku Scheduler |
-
----
-
 ## `TODOS/`
 
 | File | Description |
