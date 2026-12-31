@@ -15,7 +15,7 @@ Personal Assistant is a Django-based web application that provides various perso
 - **Static Files**: WhiteNoise (production), Django staticfiles (development)
 - **Cloud Storage**: AWS S3 (for media files)
 - **CI/CD**: CircleCI
-- **Deployment**: Heroku
+- **Deployment**: Docker Compose behind Traefik, on a home server
 
 ## Project Structure
 
@@ -176,13 +176,13 @@ Key environment variables (see `.env.example`):
 - `DATABASE_URL` - PostgreSQL connection URL (production)
 - `AWS_*` - AWS S3 configuration
 - `EMAIL_*` - Email configuration
-- `REDISCLOUD_URL` - Redis URL for Celery
+- `REDIS_URL` - Redis URL for Celery
 
 ## CI/CD
 
 - CircleCI configuration is in `.circleci/config.yml`
 - Pipeline runs linting, tests, and coverage
-- Deployment to Heroku on successful builds to `main` branch
+- CircleCI only tests. Deployment is by hand: `git pull`, then `docker compose up -d --build`
 
 ## Best Practices for Contributing
 

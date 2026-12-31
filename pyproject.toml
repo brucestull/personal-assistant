@@ -6,7 +6,7 @@
 [project]
 name = "personal-assistant"
 version = "0.1.0"
-description = "Django personal-assistant app (deployed to Heroku)"
+description = "Django personal-assistant app"
 readme = "README.md"
 requires-python = "==3.13.*"
 dependencies = [

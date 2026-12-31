@@ -28,12 +28,12 @@ Why tasks exist:
 Redis stores the “to-do list” of tasks (messages) that need to run.
 
 In your settings:
-- `CELERY_BROKER_URL = REDISCLOUD_URL` (fallback `redis://localhost:6379/0`)
+- `CELERY_BROKER_URL = REDIS_URL` (fallback `redis://localhost:6379/0`)
 
 Why Redis is used as broker:
 - simple, fast, widely supported
 - good fit for dev + small/medium queues
-- easy to run locally and as a hosted add-on (Heroku)
+- easy to run locally and in a container
 
 ### 4) Celery worker (the doer)
 A worker is a long-running process that:
@@ -63,7 +63,7 @@ Think: “beat is the manager assigning recurring work into the queue.”
 
 ### 6) Result backend (optional, but you configured it)
 Your settings also set:
-- `CELERY_RESULT_BACKEND = REDISCLOUD_URL`
+- `CELERY_RESULT_BACKEND = REDIS_URL`
 
 This is where Celery stores task results/status (if you use them).
 Many apps don’t need results for fire-and-forget tasks (like sending an email),
@@ -110,21 +110,21 @@ Because it catches the real-world failures that eager-mode hides, such as:
 - tasks that rely on “running in a separate process” behavior
 
 When you can run the full chain locally, you get confidence that:
-- the same change will work on Heroku with workers/Redis add-on enabled
+- the same change will work in production, where the worker and Redis run in containers
 
 ---
 
 ## Your repo’s current “gotchas” (good to remember)
 
-### 1) Celery reads `REDISCLOUD_URL` (not `REDIS_URL`)
+### 1) Celery reads `REDIS_URL`
 Your settings use:
-- `os.environ.get("REDISCLOUD_URL", "redis://localhost:6379/0")`
+- `os.environ.get("REDIS_URL") or "redis://localhost:6379/0"`
 
 So for local, set:
-- `REDISCLOUD_URL=redis://localhost:6379/0`
+- `REDIS_URL=redis://localhost:6379/0`
 
-### 2) Procfile runs worker with `--beat`
-Your Procfile line:
+### 2) `docker/start-worker.sh` runs the worker with `--beat`
+Its command:
 - `celery -A config worker --beat ... --scheduler django_celery_beat...`
 
 This is fine for convenience, but in real deployments you often split:

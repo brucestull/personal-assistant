@@ -7,10 +7,6 @@ from unittest import TestCase, mock
 from django.conf import settings
 
 SETTINGS_FILE = settings.BASE_DIR / "config" / "settings.py"
-HEROKU_HOSTS = [
-    "flynnt-knapp-8e0b83ab9b88.herokuapp.com",
-    "dev.quarterdeck.flynntknapp.com",
-]
 
 
 def load_settings(**environment):
@@ -37,14 +33,12 @@ def load_production_settings(**environment):
 
 
 class ProductionSettingsTests(TestCase):
-    def test_defaults_keep_heroku_working(self):
-        production = load_production_settings(REDISCLOUD_URL="redis://heroku:1/0")
+    def test_no_host_is_allowed_by_default(self):
+        production = load_production_settings()
 
         self.assertFalse(production["DEBUG"])
-        self.assertEqual(production["ALLOWED_HOSTS"], HEROKU_HOSTS)
+        self.assertEqual(production["ALLOWED_HOSTS"], [])
         self.assertEqual(production["CSRF_TRUSTED_ORIGINS"], [])
-        self.assertEqual(production["CELERY_BROKER_URL"], "redis://heroku:1/0")
-        self.assertEqual(production["CELERY_RESULT_BACKEND"], "redis://heroku:1/0")
 
     def test_hosts_and_origins_come_from_the_environment(self):
         production = load_production_settings(
@@ -54,11 +48,6 @@ class ProductionSettingsTests(TestCase):
 
         self.assertEqual(production["ALLOWED_HOSTS"], ["one.pit", "two.pit"])
         self.assertEqual(production["CSRF_TRUSTED_ORIGINS"], ["https://one.pit"])
-
-    def test_empty_host_variable_uses_the_defaults(self):
-        production = load_production_settings(ALLOWED_HOSTS="")
-
-        self.assertEqual(production["ALLOWED_HOSTS"], HEROKU_HOSTS)
 
     def test_https_behind_a_proxy(self):
         production = load_production_settings()
@@ -81,10 +70,8 @@ class ProductionSettingsTests(TestCase):
 
 
 class OtherSettingsTests(TestCase):
-    def test_redis_url_wins_over_the_heroku_name(self):
-        loaded = load_settings(
-            REDIS_URL="redis://home:6379/0", REDISCLOUD_URL="redis://heroku:1/0"
-        )
+    def test_redis_url_comes_from_the_environment(self):
+        loaded = load_settings(REDIS_URL="redis://home:6379/0")
 
         self.assertEqual(loaded["CELERY_BROKER_URL"], "redis://home:6379/0")
         self.assertEqual(loaded["CELERY_RESULT_BACKEND"], "redis://home:6379/0")

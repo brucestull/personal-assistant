@@ -96,14 +96,6 @@ and usage examples.
 Compact command-only reference listing all `just` recipes in a single code block.
 Use this for a quick reminder of available commands.
 
-### `runbooks/`
-
-#### `runbooks/Time_Based_Dyno_Scaling_Heroku_Scheduler.md`
-Runbook for automating time-based dyno scaling on Heroku using **Heroku Scheduler** and
-the `heroku_scale.py` helper script.
-Covers the scaling approach, scheduler setup, environment variable configuration,
-and how to adjust the scale-up / scale-down schedule.
-
 ### `TODOS/`
 
 #### `TODOS/Extract_Apps_To_Packages.md`
